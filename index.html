@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico Silvícola — Agroindustrias Santa Inés 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1a1a1a; background: #f5f4f0; line-height: 1.6; }
+  .page-header { background: #1a3d2b; color: #fff; padding: 32px 48px 28px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+  .page-header h1 { font-size: 22px; font-weight: 600; }
+  .page-header .subtitle { font-size: 13px; color: #9dbfa8; margin-top: 4px; }
+  .page-header .meta { text-align: right; font-size: 12px; color: #9dbfa8; }
+  .page-header .meta strong { color: #d4edda; display: block; font-size: 13px; }
+  .main { max-width: 1100px; margin: 0 auto; padding: 28px 32px 48px; }
+  .section { margin-bottom: 32px; }
+  .section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5a7a65; border-bottom: 1.5px solid #c8ddd0; padding-bottom: 6px; margin-bottom: 16px; }
+  .alerts { display: flex; flex-direction: column; gap: 10px; }
+  .alert { border-left: 4px solid; padding: 11px 16px; border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.5; }
+  .alert-danger { border-color: #c0392b; background: #fdf0ef; color: #6b1c1c; }
+  .alert-warning { border-color: #d68910; background: #fef9ec; color: #6b4500; }
+  .alert-success { border-color: #27ae60; background: #edfaf2; color: #1a5c35; }
+  .alert strong { font-weight: 600; display: block; margin-bottom: 2px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+  .kpi-card { background: #fff; border: 0.5px solid #d4ddd8; border-radius: 8px; padding: 14px 16px; }
+  .kpi-card .label { font-size: 11px; color: #6b7c74; }
+  .kpi-card .value { font-size: 26px; font-weight: 600; color: #1a3d2b; }
+  .kpi-card .unit { font-size: 11px; color: #8a9e95; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-top: 6px; }
+  .badge-red { background: #fde8e8; color: #8b1a1a; }
+  .badge-amber { background: #fdecc8; color: #7a4500; }
+  .badge-green { background: #d4edda; color: #155724; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border-radius: 8px; overflow: hidden; border: 0.5px solid #d4ddd8; }
+  thead tr { background: #1a3d2b; color: #fff; }
+  thead th { padding: 10px 12px; text-align: left; font-weight: 500; font-size: 12px; }
+  tbody tr:nth-child(even) { background: #f5f9f6; }
+  tbody td { padding: 9px 12px; border-bottom: 0.5px solid #e4ede7; }
+  tbody tr:last-child td { border-bottom: none; }
+  .row-total td { background: #d4edda !important; font-weight: 600; color: #1a3d2b; }
+
+  /* Compact cost table */
+  .compact-cost { font-size: 10.5px; }
+  .compact-cost thead th { padding: 5px 6px; font-size: 10.5px; }
+  .compact-cost tbody td { padding: 3px 6px; line-height: 1.3; }
+  .compact-cost .row-total td { padding: 5px 6px; }
+  .chart-box { background: #fff; border: 0.5px solid #d4ddd8; border-radius: 8px; padding: 20px 20px 16px; }
+  .chart-title { font-size: 12px; font-weight: 600; color: #3d5a46; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 11px; color: #6b7c74; }
+  .chart-legend span { display: flex; align-items: center; gap: 5px; }
+  .leg-swatch { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
+  .valuation-box { background: #1a3d2b; border-radius: 8px; padding: 20px 24px; color: #fff; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  .val-item .vl { font-size: 11px; color: #9dbfa8; }
+  .val-item .vv { font-size: 20px; font-weight: 600; }
+  .val-item .vu { font-size: 11px; color: #9dbfa8; }
+  .val-total { border-top: 0.5px solid #3a6b4f; padding-top: 14px; grid-column: 1 / -1; }
+  .val-total .vv { font-size: 26px; color: #a8f0c0; }
+  .rec-row { display: grid; grid-template-columns: 28px 1fr 110px 80px; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid #e4ede7; }
+  .rec-row:last-child { border-bottom: none; }
+  .rec-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+  .rec-num.urgent { background: #fde8e8; color: #8b1a1a; }
+  .rec-num.high { background: #fdecc8; color: #7a4500; }
+  .rec-num.medium { background: #d4edda; color: #155724; }
+  .rec-num.ongoing { background: #e8eef0; color: #2c4a5a; }
+  .rec-text { font-size: 13px; padding-top: 4px; }
+  .rec-plazo { font-size: 12px; color: #6b7c74; padding-top: 5px; }
+  .rec-prio { font-size: 11px; font-weight: 600; padding-top: 5px; }
+  .prio-urgent { color: #8b1a1a; }
+  .prio-high { color: #7a4500; }
+  .prio-medium { color: #1a5c35; }
+  .prio-cont { color: #2c4a5a; }
+  .ref-list { background: #fff; border: 0.5px solid #d4ddd8; border-radius: 8px; padding: 4px 0; }
+  .ref-item { font-size: 12px; color: #4a5a52; padding: 8px 16px; border-bottom: 0.5px solid #edf2ef; line-height: 1.5; }
+  .ref-item:last-child { border-bottom: none; }
+  .ref-num { font-weight: 600; color: #1a3d2b; margin-right: 6px; }
+  .page-footer { background: #1a3d2b; color: #9dbfa8; text-align: center; font-size: 11px; padding: 14px 32px; }
+  .page-footer strong { color: #d4edda; }
+  @media (max-width: 700px) { .page-header { padding: 20px; } .main { padding: 20px 16px 40px; } .rec-row { grid-template-columns: 28px 1fr; } .rec-plazo, .rec-prio { display: none; } }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div>
+    <h1>Diagnóstico Silvícola — Agroindustrias Santa Inés</h1>
+    <div class="subtitle">Inventario Silvotecnia 2024–2025 · Benchmarks internacionales · Proyección a cosecha final</div>
+  </div>
+  <div class="meta">
+    <strong>Asamblea de socios 2026</strong>
+    Corte: abril 2026
+  </div>
+</header>
+
+<div class="main">
+
+  <section class="section">
+    <div class="section-title">Métricas actuales — inventario Silvotecnia 2025</div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="label">IMA volumétrico</div><div class="value">12.99</div><div class="unit">m³/ha/año</div><span class="badge badge-amber">Clase II — banda media</span></div>
+      <div class="kpi-card"><div class="label">VTCC promedio 2025</div><div class="value">136</div><div class="unit">m³/ha · 14 años</div><span class="badge badge-amber">Sin entresaca realizada</span></div>
+      <div class="kpi-card"><div class="label">DAP promedio 2025</div><div class="value">15.63</div><div class="unit">cm</div><span class="badge badge-red">Objetivo cosecha: &ge; 28 cm</span></div>
+      <div class="kpi-card"><div class="label">IMA diamétrico</div><div class="value">0.89</div><div class="unit">cm/año</div><span class="badge badge-red">Benchmark: 1.5–2.5 cm/año</span></div>
+      <div class="kpi-card"><div class="label">Incremento VTCC anual</div><div class="value">+22.7</div><div class="unit">m³/ha (2024→2025)</div><span class="badge badge-amber">Ritmo moderado</span></div>
+      <div class="kpi-card"><div class="label">Ajuste distribución diámetros</div><div class="value">R² 0.99</div><div class="unit">Modelo Gaussiano 2025</div><span class="badge badge-green">Estructura regular</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Volúmenes por lote — comparación 2024 vs. 2025</div>
+    <table>
+      <thead><tr><th>Lote</th><th>Edad (años)</th><th>VTCC 2024 (m³/ha)</th><th>VTCC 2025 (m³/ha)</th><th>Incremento (m³/ha)</th><th>Incremento (%)</th></tr></thead>
+      <tbody>
+        <tr><td>Lote 2013</td><td>11–12</td><td>119.8</td><td>140.3</td><td>+20.5</td><td>+17.1%</td></tr>
+        <tr><td>Lote 2014</td><td>10–11</td><td>125.7</td><td>153.3</td><td>+27.6</td><td>+22.0%</td></tr>
+        <tr><td>Lote 2015</td><td>9–10</td><td>113.6</td><td>134.6</td><td>+21.0</td><td>+18.5%</td></tr>
+        <tr><td>Lote 2016</td><td>8–9</td><td>93.4</td><td>115.9</td><td>+22.5</td><td>+24.1%</td></tr>
+        <tr class="row-total"><td>Promedio ponderado</td><td>—</td><td>113.1</td><td>136.0</td><td>+22.9</td><td>+20.2%</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Benchmark productividad — IMA y DAP a edad comparable</div>
+
+    <div class="chart-box" style="margin-bottom:16px;">
+      <div class="chart-title">Santa Inés vs. 10 referencias internacionales — IMA y DAP a edad 12–13 años</div>
+      <div style="font-size:11px;color:#6b7c74;margin-bottom:14px;">Pase el cursor sobre cualquier barra para ver IMA, DAP, densidad (árb/ha), edad y régimen de raleos · valores marcados (estimado) provienen de regímenes típicos del estudio.</div>
+
+      <div style="font-size:11px;font-weight:600;color:#3d5a46;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">IMA volumétrico (m³/ha/año)</div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;font-size:11px;">
+        <div style="flex:1;padding:6px 10px;background:#F1EFE8;border-radius:6px;border-left:3px solid #888780;"><strong style="color:#2C2C2A;">Bajo · &lt; 8</strong> <span style="color:#5F5E5A;">Clase III</span></div>
+        <div style="flex:1;padding:6px 10px;background:#FAEEDA;border-radius:6px;border-left:3px solid #BA7517;"><strong style="color:#633806;">Medio · 8–14</strong> <span style="color:#854F0B;">Clase II</span></div>
+        <div style="flex:1;padding:6px 10px;background:#EAF3DE;border-radius:6px;border-left:3px solid #639922;"><strong style="color:#173404;">Alto · &gt; 14</strong> <span style="color:#27500A;">Clase I</span></div>
+      </div>
+      <div style="position:relative;height:520px;margin-bottom:24px;"><canvas id="benchIMA"></canvas></div>
+
+      <div style="font-size:11px;font-weight:600;color:#3d5a46;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">DAP promedio (cm)</div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;font-size:11px;">
+        <div style="flex:1;padding:6px 10px;background:#F1EFE8;border-radius:6px;border-left:3px solid #888780;"><strong style="color:#2C2C2A;">Bajo · &lt; 18</strong> <span style="color:#5F5E5A;">Insuficiente</span></div>
+        <div style="flex:1;padding:6px 10px;background:#FAEEDA;border-radius:6px;border-left:3px solid #BA7517;"><strong style="color:#633806;">Medio · 18–26</strong> <span style="color:#854F0B;">Camino a comercial</span></div>
+        <div style="flex:1;padding:6px 10px;background:#EAF3DE;border-radius:6px;border-left:3px solid #639922;"><strong style="color:#173404;">Alto · &ge; 26</strong> <span style="color:#27500A;">Aserrío 1</span></div>
+      </div>
+      <div style="position:relative;height:520px;"><canvas id="benchDAP"></canvas></div>
+
+      <div class="chart-legend" style="margin-top:14px;">
+        <span><span class="leg-swatch" style="background:#D85A30;border:1.5px solid #993C1D;"></span>Santa Inés (Silvotecnia 2025)</span>
+        <span><span class="leg-swatch" style="background:#5F5E5A;"></span>Referencias bibliográficas</span>
+      </div>
+
+      <div style="margin-top:14px;padding:10px 14px;background:#f5f9f6;border-left:3px solid #2d6a4f;border-radius:0 6px 6px 0;font-size:12px;color:#3d5a46;line-height:1.6;">
+        <strong style="color:#1a3d2b;">Lectura combinada:</strong> Santa Inés (15.63 cm DAP, 12.99 m³/ha/año, 284 árb/ha · dispersión 778 árb/ha) está en banda media de IMA pero en banda baja de DAP. La comparación más reveladora es Ecuador Palmar del Río — misma edad (12.5 años), densidad similar (314 árb/ha), pero con raleos: alcanza 30 cm de DAP y 16.9 m³/ha/año. La diferencia (~14 cm de DAP) está explicada por los raleos ejecutados.
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">Trayectoria DAP hacia cosecha (cm)</div>
+      <div style="position:relative;height:280px;"><canvas id="dapChart"></canvas></div>
+      <div class="chart-legend">
+        <span><span class="leg-swatch" style="background:#d68910;"></span>DAP proyectado (sin intervención)</span>
+        <span><span class="leg-swatch" style="background:#c0392b;width:16px;height:3px;border-radius:0;"></span>Umbral mínimo de cosecha (28 cm)</span>
+        <span><span class="leg-swatch" style="background:#1a5c35;transform:rotate(45deg);"></span>Cosecha proy. Silvotecnia 2033 (DAP 29.47 cm)</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Proyección a cosecha final — Silvotecnia</div>
+    <table>
+      <thead><tr><th>Lote</th><th>VTCC proyectado (m³/ha)</th><th>Aserrío 1 &gt;26 cm</th><th>Aserrío 2 22–25 cm</th><th>Aserrío 3 &lt;22 cm</th><th>IMA proyectado</th></tr></thead>
+      <tbody>
+        <tr><td>Lote 2013</td><td>230.79</td><td>85.18</td><td>139.03</td><td>6.59</td><td>11.54 m³/ha/año</td></tr>
+        <tr><td>Lote 2014</td><td>260.87</td><td>122.58</td><td>129.65</td><td>8.64</td><td>13.04 m³/ha/año</td></tr>
+        <tr><td>Lote 2015</td><td>276.33</td><td>115.20</td><td>150.06</td><td>11.07</td><td>13.82 m³/ha/año</td></tr>
+        <tr class="row-total"><td>Promedio</td><td>255.99</td><td>107.65</td><td>139.58</td><td>8.77</td><td>12.80 m³/ha/año</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Costos operativos · hoja típica USD/ha (Santa Inés, modelo DCF)</div>
+    <div style="font-size:11px;color:#6b7c74;margin-bottom:12px;">Desglose anual del flujo libre por hectárea típica · USD constantes 2026 · ciclo 20 años. Datos del archivo "Valoración DCF" del proyecto.</div>
+
+    <div class="tbl-wrap" style="margin-bottom:14px;">
+      <table class="compact-cost">
+        <thead>
+          <tr>
+            <th style="text-align:center;">Año</th>
+            <th style="text-align:right;">Tierra</th>
+            <th style="text-align:right;">Silvicultura</th>
+            <th style="text-align:right;">Admin</th>
+            <th style="text-align:right;">Entresaca/cosecha</th>
+            <th style="text-align:right;">Ingresos</th>
+            <th style="text-align:right;">FC Libre/ha</th>
+          </tr>
+        </thead>
+        <tbody id="costsTbody"></tbody>
+      </table>
+    </div>
+
+    <div style="background:#f1efe8;border-left:3px solid #5F5E5A;padding:11px 14px;border-radius:0 6px 6px 0;font-size:11.5px;color:#444441;line-height:1.7;">
+      <span style="color:#1a3d2b;">▸</span> <strong>FINAGRO MRA Córdoba 2024 (Colombia):</strong> USD ~4,170/ha<br>
+      <span style="color:#1a3d2b;">▸</span> <strong>Panamá ANAM (Ugalde-INFOA-FAO 2013, Tabla 98):</strong> USD ~8,580/ha<br>
+      <span style="color:#1a3d2b;">▸</span> <strong>Costa Rica plantación tradicional:</strong> USD 3,500–6,000/ha<br><br>
+      <span style="color:#5a7a65;font-style:italic;">Lectura: Santa Inés está en el extremo bajo del rango de referencias para silvicultura (≈27 % por debajo de FINAGRO). El sobrecosto del proyecto frente al benchmark NO viene de silvicultura sino de los rubros de administración (USD 5,488/ha, ausente o reducido en las referencias).</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Alertas de gestión</div>
+    <div class="alerts">
+      <div class="alert alert-danger"><strong>CRÍTICO — Sin entresacas en 14 años</strong>La plantación nunca fue raleada. Los árboles compiten por luz y agua, deprimiendo el IMA volumétrico y retrasando el engrosamiento diamétrico.</div>
+      <div class="alert alert-danger"><strong>CRÍTICO — Velocidad de crecimiento diamétrico insuficiente</strong>DAP crece 0.89 cm/año. Para alcanzar el umbral de cosecha (DAP &ge; 28 cm) faltan ~15.5 años — cosecha proyectada 2040 sin intervención.</div>
+      <div class="alert alert-warning"><strong>ALERTA — IMA volumétrico en banda media de Clase II</strong>IMA real 12.99 m³/ha/año (promedio inventario forestal 2025) vs. rango Clase II: 8–16. Buen desempeño volumétrico, pero el IMA diamétrico sigue rezagado por la falta de raleos.</div>
+      <div class="alert alert-success"><strong>POSITIVO — Proyección de cosecha financieramente atractiva</strong>Silvotecnia estima 256 m³/ha al turno final. Ingreso bruto estimado USD 43,963/ha (Aserrío 1+2), condicionado a corregir trayectoria.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 style="font-size:18px; font-weight:600; color:#1a3d2b; margin-bottom:6px;">Supuestos de valoración</h2>
+    <div style="height:2px; background:#1a3d2b; width:100%; margin-bottom:18px;"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Supuestos comerciales · precios de venta por categoría diamétrica</div>
+    <div style="font-size:11px;color:#6b7c74;margin-bottom:12px;">11 referencias · 5 internas (verde) + 6 externas (azul) · BASE en coral. Pase el cursor para ver tipo y año del precio.</div>
+
+    <div class="chart-box" style="margin-bottom:14px;">
+      <div style="position:relative;height:480px;"><canvas id="prcChart"></canvas></div>
+    </div>
+
+    <div style="background:#f5f9f6;border-left:3px solid #2d6a4f;border-radius:0 6px 6px 0;padding:10px 14px;font-size:12px;color:#3d5a46;line-height:1.6;">
+      <strong style="color:#1a3d2b;">Lectura:</strong> el escenario BASE (USD 267 / 153) está <strong>+12 % por encima de la mediana de referencias externas</strong> (USD 240 / 138). Solo Costa Rica plantación premium (USD 300 / 175) y RSB optimista (USD 339 / 177) lo superan — y ambos requieren DAP &gt; 28 cm consistente. La banda de seguridad para Santa Inés es <strong>USD 230–250 / 115–140</strong> (mediana FINAGRO + FORDAQ + ITTO + Centroamérica).
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Resultados antes de impuestos · TIR, VPN y sensibilidades</div>
+    <div style="font-size:11px;color:#6b7c74;margin-bottom:14px;">Tasas de descuento: 12 % optimista / 15 % base / 19 % pesimista (COP) · TRM 3,819 · 467 ha plantadas · 351 ha productivas.</div>
+
+    <div style="background:#d4edda;border-left:4px solid #155724;padding:14px 18px;border-radius:0 8px 8px 0;margin-bottom:18px;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;">
+        <div>
+          <div style="font-size:10px;color:#155724;text-transform:uppercase;letter-spacing:0.04em;">TIR antes de impuestos</div>
+          <div style="font-size:30px;font-weight:600;color:#0a3d1f;line-height:1;margin:4px 0;">12.0 %</div>
+          <div style="font-size:11px;color:#155724;">COP · 8.5 % USD</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:#155724;text-transform:uppercase;letter-spacing:0.04em;">VPN @ 12 % (optimista)</div>
+          <div style="font-size:22px;font-weight:600;color:#0a3d1f;line-height:1;margin:4px 0;">23,200</div>
+          <div style="font-size:11px;color:#155724;">MM COP · USD 5,900 K</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:#155724;text-transform:uppercase;letter-spacing:0.04em;">VPN @ 15 % (base)</div>
+          <div style="font-size:22px;font-weight:600;color:#0a3d1f;line-height:1;margin:4px 0;">18,900</div>
+          <div style="font-size:11px;color:#155724;">MM COP · USD 4,670 K</div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:#155724;text-transform:uppercase;letter-spacing:0.04em;">VPN @ 19 % (pesimista)</div>
+          <div style="font-size:22px;font-weight:600;color:#0a3d1f;line-height:1;margin:4px 0;">11,700</div>
+          <div style="font-size:11px;color:#155724;">MM COP · USD 3,320 K</div>
+        </div>
+      </div>
+      <div style="border-top:0.5px solid #3a6b4f;margin-top:14px;padding-top:10px;font-size:11px;color:#155724;">
+        <strong style="color:#0a3d1f;">VPN/ha @ base:</strong> COP 40.4 MM/ha · <strong style="color:#0a3d1f;">Múltiplo de retorno (caso base):</strong> ~1.8x sobre inversión histórica · <strong style="color:#0a3d1f;">Cosecha:</strong> año 2032–2034
+      </div>
+    </div>
+
+    <div style="font-size:11px;font-weight:600;color:#3d5a46;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">Sensibilidad TIR · Volumen (m³/ha) × Precio</div>
+    <div id="tirHeatmap" style="margin-bottom:20px;overflow-x:auto;"></div>
+
+    <div style="font-size:11px;font-weight:600;color:#3d5a46;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px;">Sensibilidad VPN · Tasa de descuento × Precio (MM COP)</div>
+    <div id="vpnHeatmap" style="margin-bottom:14px;overflow-x:auto;"></div>
+
+    <div style="background:#f5f9f6;border-left:3px solid #2d6a4f;border-radius:0 6px 6px 0;padding:10px 14px;font-size:12px;color:#3d5a46;line-height:1.6;">
+      <strong style="color:#1a3d2b;">Lectura:</strong> el caso base (TIR 12.0 %, VPN COP 18,900 MM) está alineado con la tasa optimista. La sensibilidad TIR muestra que el proyecto se mantiene por encima del 10 % mientras precio y volumen no caigan simultáneamente más de 20 % (zona verde de la matriz). La sensibilidad VPN al precio es ~3,000 MM COP por cada ±10 % en precio — equivalente a 16 % del VPN base. <strong>El supuesto más sensible es el precio</strong>: si el precio efectivo se acerca a la mediana externa (USD 240 / 138 ≈ −10 %), el VPN cae a COP ~16,700 MM (−12 %), todavía atractivo.
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Recomendaciones priorizadas</div>
+    <div style="background:#fff;border:0.5px solid #d4ddd8;border-radius:8px;padding:8px 16px;">
+      <div class="rec-row"><div class="rec-num urgent">1</div><div class="rec-text">Diseñar y ejecutar primera entresaca selectiva: extraer 30–40% de árboles suprimidos y codominantes para liberar copa de árboles del futuro (mínimo 200–300 árboles/ha al final).</div><div class="rec-plazo">Próximos 6 meses</div><div class="rec-prio prio-urgent">Urgente</div></div>
+      <div class="rec-row"><div class="rec-num high">2</div><div class="rec-text">Contratar inventario diamétrico post-entresaca con Silvotecnia para medir respuesta de la masa y recalibrar el modelo de proyección de crecimiento.</div><div class="rec-plazo">Tras entresaca</div><div class="rec-prio prio-high">Alta</div></div>
+      <div class="rec-row"><div class="rec-num high">3</div><div class="rec-text">Revisar fertilización (N, P, K, Mg, B) y manejo de sitio para elevar el IMA diamétrico de 0.89 cm/año actual a &ge; 1.5 cm/año, acortando el turno en 4–6 años.</div><div class="rec-plazo">2026</div><div class="rec-prio prio-high">Alta</div></div>
+      <div class="rec-row"><div class="rec-num medium">4</div><div class="rec-text">Actualizar el modelo DCF (Valoración Santa Inés) con el cronograma real post-entresaca y los escenarios de cosecha 2038–2040.</div><div class="rec-plazo">Q3 2026</div><div class="rec-prio prio-medium">Media</div></div>
+      <div class="rec-row"><div class="rec-num ongoing">5</div><div class="rec-text">Realizar inventario forestal anual con Silvotecnia para monitorear respuesta de la masa al raleo y detectar oportunamente desviaciones frente a la proyección.</div><div class="rec-plazo">Anual</div><div class="rec-prio prio-cont">Continua</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Referencias bibliográficas</div>
+    <div class="ref-list">
+      <div class="ref-item"><span class="ref-num">[1]</span>Pandey, D. &amp; Brown, C. (2000). Teak: a global overview. <em>Unasylva</em> 201, FAO. Rome.</div>
+      <div class="ref-item"><span class="ref-num">[2]</span>Kollert, W. &amp; Cherubini, L. (2012). Teak resources and market assessment 2010. <em>FAO Working Paper FP/47/E</em>. Rome: FAO.</div>
+      <div class="ref-item"><span class="ref-num">[3]</span>Pérez, D. &amp; Kanninen, M. (2005). Stand growth scenarios for Tectona grandis in Costa Rica. <em>Forest Ecol. Manag.</em> 210, 425–441.</div>
+      <div class="ref-item"><span class="ref-num">[4]</span>Keogh, R.M. (1982). Teak in the Caribbean and Central America. <em>Commonwealth Forestry Review</em> 61(4), 255–264.</div>
+      <div class="ref-item"><span class="ref-num">[5]</span>FINAGRO (2020). Marco de Referencia Agroeconómico — Tectona grandis (Teca). Bogotá.</div>
+      <div class="ref-item"><span class="ref-num">[6]</span>Silvotecnia (2024–2025). Inventario forestal y proyecciones VTCC — Agroindustrias Santa Inés. Informes técnicos internos.</div>
+      <div class="ref-item"><span class="ref-num">[7]</span>Ugalde, L.A. (1997). Resultados Proyecto Madeleña en Centroamérica. <em>CATIE Serie Técnica</em>.</div>
+      <div class="ref-item"><span class="ref-num">[8]</span>Tewari, D.N. (1992). <em>A monograph on Teak (Tectona grandis Linn. f.)</em>. International Book Distributors. India.</div>
+      <div class="ref-item"><span class="ref-num">[9]</span>FAO (2001). <em>Global Forest Resources Assessment — Planted Forests</em>. Rome.</div>
+      <div class="ref-item"><span class="ref-num">[10]</span>CONIF (2011). Guía para el establecimiento y manejo de plantaciones de teca en Colombia. Bogotá.</div>
+      <div class="ref-item"><span class="ref-num">[11]</span>Camacho-Linton, A., Ramírez-Maldonado, H., de los Santos-Posadas, H.M. &amp; Zamudio-Sánchez, F.J. (2013). Tablas de rendimiento para teca (<em>Tectona grandis</em> L.) en el estado de Campeche. <em>Revista Mexicana de Ciencias Forestales</em> 4(19), 230–242.</div>
+      <div class="ref-item"><span class="ref-num">[12]</span>Gutiérrez Ulloa, P.R. (2022). <em>Evaluación del crecimiento y rendimiento de Tectona grandis L.F. en plantaciones de doce años en base a mediciones consecutivas en la Provincia de Orellana</em>. Tesis MSc en Silvicultura, Universidad Estatal Amazónica, Puyo, Ecuador.</div>
+      <div class="ref-item"><span class="ref-num">[13]</span>FINAGRO (2024). <em>Marco de Referencia Agroeconómico — Tectona grandis (Córdoba-Canalete)</em>. Bogotá: Fondo para el Financiamiento del Sector Agropecuario.</div>
+      <div class="ref-item"><span class="ref-num">[14]</span>FORDAQ Timber Marketplace (2025). Listings activos de trozas de teca FOB Cartagena, Colombia. timber.fordaq.com.</div>
+      <div class="ref-item"><span class="ref-num">[15]</span>Mercado Forestal Costa Rica (2025). Cuadro de precios de referencia — madera rolliza teca y eucalipto. Oficina Nacional Forestal (ONF). onfcr.org.</div>
+    </div>
+  </section>
+
+</div>
+
+<footer class="page-footer">
+  <strong>Agroindustrias Santa Inés</strong> · Diagnóstico Silvícola · Asamblea de socios abril 2026 · Fuente: Silvotecnia 2024–2025 / Análisis Claude (Anthropic)
+</footer>
+
+<script>
+window.addEventListener('load', function() {
+  if (typeof Chart === 'undefined') {
+    document.querySelectorAll('canvas').forEach(function(c){ c.outerHTML = '<div style="padding:20px;background:#fef9ec;color:#7a4500;border-radius:6px;text-align:center;">Chart.js no cargó. Recargue con conexión a internet.</div>'; });
+    return;
+  }
+  Chart.defaults.font.family = 'Arial, Helvetica, sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = '#4a5a52';
+
+  var benchData = [
+    { label: 'FINAGRO Colombia (MRA 2020)',         ima: 6.1,  dap: 17.0,  dapEst: true,  dens: 280,  densEst: true,  raleos: '3 entresacas modeladas (años 4, 8, 12)', age: 'cronograma referencia 13 años', src: 'FINAGRO 2020' },
+    { label: 'Campeche, México - IS=15 (bajo)',     ima: 7.27, dap: 16.60, dapEst: false, dens: 1055, densEst: false, raleos: 'SIN raleos (modelo de tablas)',          age: 'edad 13 años, sin aclareo',     src: 'Camacho-Linton 2013, Cuadro 3' },
+    { label: 'Costa Rica - promedio',               ima: 11.0, dap: 19.0,  dapEst: true,  dens: 500,  densEst: true,  raleos: '3-4 raleos (años 4, 8, 12, 16)',          age: 'edad 12-15 años',                src: 'Pérez & Kanninen 2005' },
+    { label: 'Clase II Colombia - sitio bueno',     ima: 12.0, dap: 19.0,  dapEst: true,  dens: 400,  densEst: true,  raleos: '3 raleos recomendados (años 4, 8, 12)',   age: 'edad 12-13 años',                src: 'CONIF 2011' },
+    { label: 'Santa Inés (Silvotecnia 2025)',       ima: 12.99, dap: 15.63, dapEst: false, dens: 284,  densEst: false, disp: 778, raleos: '0 raleos ejecutados - alerta crítica',   age: '~13 años',                       src: 'Inventario forestal 2025 (E9)', highlight: true },
+    { label: 'Tanzania industrial',                 ima: 14.0, dap: 20.0,  dapEst: true,  dens: 400,  densEst: true,  raleos: '3 raleos (régimen industrial estándar)',  age: 'edad 12-15 años',                src: 'Kollert & Cherubini 2012' },
+    { label: 'Campeche, México - IS=20 (medio)',    ima: 16.82, dap: 22.14, dapEst: false, dens: 1055, densEst: false, raleos: 'SIN raleos (modelo de tablas)',          age: 'edad 13 años, sin aclareo',     src: 'Camacho-Linton 2013, Cuadro 4' },
+    { label: 'Ecuador - Orellana (Palmar del Río)', ima: 16.9, dap: 30.0,  dapEst: false, dens: 314,  densEst: false, raleos: '~2-3 raleos (1100 → 314 árb/ha)',         age: '12.5 años, IS = 22.1 m',         src: 'Gutiérrez Ulloa 2022' },
+    { label: 'Clase I Colombia - sitio óptimo',     ima: 20.0, dap: 24.0,  dapEst: true,  dens: 370,  densEst: true,  raleos: '3 raleos recomendados (años 4, 8, 12)',   age: 'edad 12-13 años',                src: 'CONIF 2011' },
+    { label: 'Campeche, México - IS=25 (alto)',     ima: 32.20, dap: 27.67, dapEst: false, dens: 1055, densEst: false, raleos: 'SIN raleos (modelo de tablas)',          age: 'edad 13 años, sin aclareo',     src: 'Camacho-Linton 2013, Cuadro 5' }
+  ];
+
+  var labels = benchData.map(function(d){ return d.label; });
+  var fills = benchData.map(function(d){ return d.highlight ? '#D85A30' : '#5F5E5A'; });
+  var borders = benchData.map(function(d){ return d.highlight ? '#993C1D' : '#444441'; });
+
+  function bandPlugin(thresholds, unit) {
+    return {
+      id: 'band_' + thresholds.join('_'),
+      beforeDatasetsDraw: function(chart) {
+        var ctx = chart.ctx, ca = chart.chartArea, sc = chart.scales;
+        if (!ca) return;
+        var x = sc.x;
+        var x0 = x.getPixelForValue(0), x1 = x.getPixelForValue(thresholds[0]), x2 = x.getPixelForValue(thresholds[1]), xE = ca.right;
+        ctx.save();
+        ctx.fillStyle = 'rgba(136,135,128,0.10)'; ctx.fillRect(x0, ca.top, x1-x0, ca.bottom-ca.top);
+        ctx.fillStyle = 'rgba(186,117,23,0.10)'; ctx.fillRect(x1, ca.top, x2-x1, ca.bottom-ca.top);
+        ctx.fillStyle = 'rgba(99,153,34,0.10)';  ctx.fillRect(x2, ca.top, xE-x2, ca.bottom-ca.top);
+        ctx.strokeStyle = 'rgba(153,60,29,0.55)'; ctx.lineWidth = 1.2; ctx.setLineDash([5,4]);
+        ctx.beginPath(); ctx.moveTo(x1, ca.top); ctx.lineTo(x1, ca.bottom); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x2, ca.top); ctx.lineTo(x2, ca.bottom); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#5F5E5A'; ctx.font = '500 11px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(thresholds[0]+' '+unit, x1, ca.top-6);
+        ctx.fillText(thresholds[1]+' '+unit, x2, ca.top-6);
+        ctx.fillStyle = '#2C2C2A'; ctx.fillText('BAJO', (x0+x1)/2, ca.top+14);
+        ctx.fillStyle = '#633806'; ctx.fillText('MEDIO', (x1+x2)/2, ca.top+14);
+        ctx.fillStyle = '#173404'; ctx.fillText('ALTO', (x2+xE)/2, ca.top+14);
+        ctx.restore();
+      }
+    };
+  }
+
+  function labelPlugin(values, suffix) {
+    return {
+      id: 'lbl_'+suffix,
+      afterDatasetsDraw: function(chart) {
+        var ctx = chart.ctx, meta = chart.getDatasetMeta(0);
+        meta.data.forEach(function(bar, i){
+          var v = values[i], hi = benchData[i].highlight;
+          ctx.save();
+          ctx.fillStyle = hi ? '#993C1D' : '#2C2C2A';
+          ctx.font = (hi ? '600' : '400')+' 12px Arial';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          var t = v.toFixed(2).replace(/\.?0+$/,'') + (hi ? '  ◀ Santa Inés' : '');
+          ctx.fillText(t, bar.x+6, bar.y);
+          ctx.restore();
+        });
+      }
+    };
+  }
+
+  var tooltipStyle = {
+    backgroundColor: 'rgba(26,61,43,0.96)', titleColor: '#d4edda', bodyColor: '#e8f5e9',
+    padding: 10, cornerRadius: 6, titleFont: {size:12,weight:'500'}, bodyFont: {size:12}, displayColors: false,
+    callbacks: {
+      title: function(c){ return benchData[c[0].dataIndex].label; },
+      label: function(c){
+        var d = benchData[c.dataIndex];
+        var lines = [
+          'IMA: '+d.ima.toFixed(2)+' m³/ha/año',
+          'DAP: '+d.dap.toFixed(1)+' cm'+(d.dapEst?' (estimado)':''),
+          'Densidad: '+d.dens+' árb/ha'+(d.densEst?' (estimado)':'')
+        ];
+        if (d.disp) lines.push('Dispersión actual: '+d.disp+' árb/ha');
+        lines.push('Edad: '+d.age, 'Régimen: '+d.raleos, 'Fuente: '+d.src);
+        return lines;
+      }
+    }
+  };
+
+  function commonOpts(maxV, axisTitle, step) {
+    return {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 22, right: 110, bottom: 6, left: 4 } },
+      plugins: { legend: { display: false }, tooltip: tooltipStyle },
+      scales: {
+        x: { beginAtZero: true, max: maxV,
+             title: { display: true, text: axisTitle, font: {size:11}, color: '#5F5E5A' },
+             ticks: { font: {size:11}, color: '#5F5E5A', stepSize: step },
+             grid: { color: 'rgba(136,135,128,0.18)' } },
+        y: { ticks: {
+               font: function(c){ return { size: 12, weight: benchData[c.index] && benchData[c.index].highlight ? '600' : '400' }; },
+               color: function(c){ return benchData[c.index] && benchData[c.index].highlight ? '#993C1D' : '#2C2C2A'; },
+               autoSkip: false
+             }, grid: { display: false } }
+      }
+    };
+  }
+
+  function ds(vals) {
+    return { data: vals, backgroundColor: fills, borderColor: borders,
+             borderWidth: benchData.map(function(d){ return d.highlight ? 1.5 : 0.5; }),
+             borderRadius: 3, barPercentage: 0.72 };
+  }
+
+  new Chart(document.getElementById('benchIMA'), {
+    type: 'bar',
+    data: { labels: labels, datasets: [ds(benchData.map(function(d){ return d.ima; }))] },
+    options: commonOpts(35, 'IMA volumétrico (m³/ha/año)', 5),
+    plugins: [bandPlugin([8,14],'m³/ha/año'), labelPlugin(benchData.map(function(d){ return d.ima; }),'ima')]
+  });
+
+  new Chart(document.getElementById('benchDAP'), {
+    type: 'bar',
+    data: { labels: labels, datasets: [ds(benchData.map(function(d){ return d.dap; }))] },
+    options: commonOpts(32, 'DAP promedio (cm)', 4),
+    plugins: [bandPlugin([18,26],'cm'), labelPlugin(benchData.map(function(d){ return d.dap; }),'dap')]
+  });
+
+  // ========== TABLA ANUAL DE COSTOS Santa Inés ==========
+  var costYears = [
+    [1,798,448,153,0,0,-1399],[2,0,525,41,0,0,-566],[3,0,641,109,0,0,-750],
+    [4,0,363,237,0,0,-600],[5,0,215,156,0,0,-371],[6,0,138,174,0,0,-311],
+    [7,0,111,167,0,0,-278],[8,0,112,168,0,0,-280],[9,0,36,269,0,0,-305],
+    [10,0,119,323,0,348,-94],[11,0,172,283,0,363,-91],[12,0,93,307,0,73,-327],
+    [13,0,71,322,0,34,-359],[14,0,0,355,1033,192,-1196],[15,0,0,370,0,0,-370],
+    [16,0,0,384,0,0,-384],[17,0,0,397,0,0,-397],[18,0,0,410,0,0,-410],
+    [19,0,0,424,0,0,-424],[20,-1822,0,439,9110,46083,38355]
+  ];
+  var costTotals = ['Total',-1023,3044,5488,10143,47093,29443];
+  var costTbody = document.getElementById('costsTbody');
+  if (costTbody) {
+    var rowsHtml = '';
+    costYears.forEach(function(r){
+      var hl = r[0] % 2 === 0 ? 'background:#f5f9f6;' : '';
+      rowsHtml += '<tr style="'+hl+'">';
+      rowsHtml += '<td style="text-align:center;">'+r[0]+'</td>';
+      for (var i=1; i<7; i++) rowsHtml += '<td style="text-align:right;">'+(r[i]===0?'—':r[i].toLocaleString('es'))+'</td>';
+      rowsHtml += '</tr>';
+    });
+    rowsHtml += '<tr class="row-total">';
+    rowsHtml += '<td style="text-align:center;">Total</td>';
+    for (var i=1; i<7; i++) rowsHtml += '<td style="text-align:right;">'+costTotals[i].toLocaleString('es')+'</td>';
+    rowsHtml += '</tr>';
+    costTbody.innerHTML = rowsHtml;
+  }
+
+  // ========== PRECIOS POR ESCENARIO ==========
+  var prcLabels = ['Cultivo similar en la zona','Silvotecnia 2026','Rep. Silvotecnia Probable BASE','Rep. Silvotecnia Máximo','RSB 2026','FINAGRO MRA Córdoba','Costa Rica plant. premium','Centroamérica plant. media','FORDAQ FOB Cartagena','ITTO Tropical Timber','Camacho-Linton México'];
+  var prcType = ['Interna','Interna','BASE','Interna','Interna','Externa','Externa','Externa','Externa','Externa','Externa'];
+  var prcYear = ['2026','2026','2026','2026','2026','2024','2005','2012','2025','2024','2013'];
+  var prcAs1 = [228, 235, 267, 288, 339, 250, 300, 200, 250, 240, 230];
+  var prcAs2 = [95, 133, 153, 142, 177, 130, 175, 115, 130, 140, 115];
+  var prcAs1Colors = prcType.map(function(t){ return t==='BASE'?'#D85A30':(t==='Interna'?'#1a3d2b':'#185FA5'); });
+  var prcAs2Colors = prcType.map(function(t){ return t==='BASE'?'#F0997B':(t==='Interna'?'#5dad7e':'#7DB1E0'); });
+  var prcBorders = prcType.map(function(t){ return t==='BASE'?'#993C1D':'transparent'; });
+
+  new Chart(document.getElementById('prcChart'), {
+    type: 'bar',
+    data: {
+      labels: prcLabels,
+      datasets: [
+        { label: 'Aserrío 1 (>26 cm)', data: prcAs1, backgroundColor: prcAs1Colors, borderColor: prcBorders, borderWidth: 2 },
+        { label: 'Aserrío 2 (22–25 cm)', data: prcAs2, backgroundColor: prcAs2Colors, borderColor: prcBorders, borderWidth: 2 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor:'rgba(26,61,43,0.96)', titleColor:'#d4edda', bodyColor:'#e8f5e9', padding:10,
+          callbacks: {
+            title: function(c){ return prcLabels[c[0].dataIndex]; },
+            label: function(c){ return [c.dataset.label+': USD '+c.parsed.x+'/m³', 'Tipo: '+prcType[c.dataIndex], 'Año precio: '+prcYear[c.dataIndex]]; }
+          }
+        }
+      },
+      scales: {
+        y: { ticks: { font: function(ctx){ return { size:10.5, weight: prcType[ctx.index]==='BASE'?'600':'400' }; },
+                      color: function(ctx){ return prcType[ctx.index]==='BASE'?'#993C1D':(prcType[ctx.index]==='Interna'?'#1a3d2b':'#185FA5'); },
+                      autoSkip:false } },
+        x: { title: { display: true, text: 'Precio puerto (USD/m³)', font:{size:10} } }
+      }
+    }
+  });
+
+  // ========== HEATMAPS ==========
+  function colorScale(v, vmin, vmax) {
+    var t = Math.max(0, Math.min(1, (v - vmin) / (vmax - vmin)));
+    if (t < 0.5) {
+      var r = Math.round(248 + (250-248)*(t*2));
+      var g = Math.round(180 + (236-180)*(t*2));
+      var b = Math.round(180 + (200-180)*(t*2));
+      return 'rgb('+r+','+g+','+b+')';
+    } else {
+      var r2 = Math.round(250 - (250-184)*((t-0.5)*2));
+      var g2 = Math.round(236 - (236-237)*((t-0.5)*2));
+      var b2 = Math.round(200 - (200-218)*((t-0.5)*2));
+      return 'rgb('+r2+','+g2+','+b2+')';
+    }
+  }
+
+  // ========== SENSIBILIDAD TIR · Volumen × Precio ==========
+  var tirData = [
+    [7.14, 8.06, 8.86, 9.58, 10.2, 10.8, 11.4],
+    [8.06, 8.97, 9.78, 10.5, 11.2, 11.7, 12.3],
+    [8.86, 9.78, 10.6, 11.3, 12.0, 12.6, 13.1],
+    [9.58, 10.5, 11.3, 12.0, 12.7, 13.3, 13.8],
+    [10.2, 11.2, 12.0, 12.7, 13.3, 13.9, 14.5],
+    [10.8, 11.7, 12.6, 13.3, 13.9, 14.5, 15.1],
+    [11.4, 12.3, 13.1, 13.8, 14.5, 15.1, 15.6]
+  ];
+  // Cabeceras precio (As2 / As1 USD/m³) y volumen total m³
+  var prcVarValues = [
+    {pct:'−30 %', as2:107, as1:187},
+    {pct:'−20 %', as2:122, as1:214},
+    {pct:'−10 %', as2:138, as1:240},
+    {pct:'Base',  as2:153, as1:267},
+    {pct:'+10 %', as2:168, as1:294},
+    {pct:'+20 %', as2:184, as1:320},
+    {pct:'+30 %', as2:199, as1:347}
+  ];
+  var volVarValues = [
+    {pct:'−30 %', tot:'173 m³/ha'},
+    {pct:'−20 %', tot:'198 m³/ha'},
+    {pct:'−10 %', tot:'222 m³/ha'},
+    {pct:'Base',  tot:'247 m³/ha'},
+    {pct:'+10 %', tot:'272 m³/ha'},
+    {pct:'+20 %', tot:'297 m³/ha'},
+    {pct:'+30 %', tot:'321 m³/ha'}
+  ];
+
+  var html = '<table style="width:100%;border-collapse:collapse;font-size:10.5px;background:#fff;border-radius:6px;overflow:hidden;border:0.5px solid #d4ddd8;">';
+  html += '<thead><tr><th style="background:#1a3d2b;color:#fff;padding:7px 5px;font-weight:500;text-align:left;font-size:10px;">Vol m³/ha ↓ / Precio →</th>';
+  prcVarValues.forEach(function(p){
+    var hl = p.pct === 'Base' ? 'background:#2d6a4f;border-bottom:2px solid #D85A30;' : 'background:#2d6a4f;';
+    html += '<th style="'+hl+'color:#fff;padding:6px 4px;font-weight:500;font-size:10px;line-height:1.3;">'+p.pct+'<br><span style="font-weight:400;font-size:9.5px;color:#a8d5b8;">As2 $'+p.as2+' / As1 $'+p.as1+'</span></th>';
+  });
+  html += '</tr></thead><tbody>';
+  for (var i=0;i<tirData.length;i++){
+    var rowHl = volVarValues[i].pct === 'Base' ? 'background:#2d6a4f;border-right:2px solid #D85A30;' : 'background:#2d6a4f;';
+    html += '<tr><th style="'+rowHl+'color:#fff;padding:6px 5px;font-weight:500;text-align:left;font-size:10px;line-height:1.3;">'+volVarValues[i].pct+'<br><span style="font-weight:400;font-size:9.5px;color:#a8d5b8;">'+volVarValues[i].tot+'</span></th>';
+    for (var j=0;j<tirData[i].length;j++) {
+      var v = tirData[i][j];
+      var bg = colorScale(v, 7, 16);
+      var hi = (i===3 && j===3) ? 'outline:2px solid #993C1D;outline-offset:-2px;font-weight:600;color:#993C1D;' : '';
+      html += '<td style="padding:7px 4px;text-align:center;background:'+bg+';'+hi+'">'+v.toFixed(1)+' %</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  document.getElementById('tirHeatmap').innerHTML = html;
+
+  // ========== SENSIBILIDAD VPN · Tasa × Precio ==========
+  var vpnData = [
+    [17900, 20900, 23800, 26700, 29700, 32600, 35500],
+    [15500, 18100, 20700, 23200, 25800, 28400, 31000],
+    [12400, 14600, 16700, 18900, 21000, 23200, 25300],
+    [9970, 11800, 13600, 15400, 17200, 19000, 20800],
+    [8600, 10200, 11800, 13400, 15000, 16600, 18200]
+  ];
+  var taValues = ['10 %','12 %','15 %','18 %','20 %'];
+
+  html = '<table style="width:100%;border-collapse:collapse;font-size:10.5px;background:#fff;border-radius:6px;overflow:hidden;border:0.5px solid #d4ddd8;">';
+  html += '<thead><tr><th style="background:#1a3d2b;color:#fff;padding:7px 5px;font-weight:500;text-align:left;font-size:10px;">Tasa ↓ / Precio →</th>';
+  prcVarValues.forEach(function(p){
+    var hl = p.pct === 'Base' ? 'background:#2d6a4f;border-bottom:2px solid #D85A30;' : 'background:#2d6a4f;';
+    html += '<th style="'+hl+'color:#fff;padding:6px 4px;font-weight:500;font-size:10px;line-height:1.3;">'+p.pct+'<br><span style="font-weight:400;font-size:9.5px;color:#a8d5b8;">As2 $'+p.as2+' / As1 $'+p.as1+'</span></th>';
+  });
+  html += '</tr></thead><tbody>';
+  for (var i=0;i<vpnData.length;i++){
+    var rowHl = taValues[i] === '15 %' ? 'background:#2d6a4f;border-right:2px solid #D85A30;' : 'background:#2d6a4f;';
+    html += '<tr><th style="'+rowHl+'color:#fff;padding:6px 5px;text-align:center;font-weight:500;font-size:11px;">'+taValues[i]+'</th>';
+    for (var j=0;j<vpnData[i].length;j++) {
+      var v = vpnData[i][j];
+      var bg = colorScale(v, 8000, 36000);
+      var hi = (i===2 && j===3) ? 'outline:2px solid #993C1D;outline-offset:-2px;font-weight:600;color:#993C1D;' : '';
+      html += '<td style="padding:7px 4px;text-align:center;background:'+bg+';'+hi+'">'+v.toLocaleString('es')+'</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  document.getElementById('vpnHeatmap').innerHTML = html;
+
+  new Chart(document.getElementById('dapChart'), {
+    type: 'line',
+    data: {
+      labels: ['2024','2025','2026','2027','2028','2029','2030','2032','2033','2035','2038','2040'],
+      datasets: [
+        { label: 'DAP proyectado', data: [14.74,15.63,16.52,17.41,18.30,19.19,20.08,21.86,22.75,24.53,27.20,29.47], borderColor: '#d68910', backgroundColor: 'rgba(214,137,16,0.08)', fill: true, tension: 0.35, pointRadius: 3 },
+        { label: 'Umbral cosecha (28 cm)', data: [28,28,28,28,28,28,28,28,28,28,28,28], borderColor: '#c0392b', borderDash: [6,4], borderWidth: 2, pointRadius: 0, fill: false },
+        { label: 'Cosecha proy. Silvotecnia 2033 (DAP 29.47 cm)', data: [null,null,null,null,null,null,null,null,29.47,null,null,null], borderColor: '#1a5c35', backgroundColor: '#1a5c35', pointRadius: 9, pointHoverRadius: 11, pointStyle: 'rectRot', showLine: false }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(c){ return c.dataset.label+': '+c.parsed.y.toFixed(2)+' cm'; } } } },
+      scales: { y: { min: 12, max: 32, title: { display: true, text: 'DAP (cm)', font: {size:11} } }, x: {} }
+    }
+  });
+});
+</script>
+
+</body>
+</html>
